@@ -115,6 +115,7 @@ const S = {
   kondisi: [],
   prefMenu: { orang: 1, tidakSuka: [], anggaran: 0, punya: [] },
   tubuh: { umur: '', berat: '', tinggi: '', jk: 'p', aktivitas: 'ringan' },
+  riwayat: [],
 
   hari: 0,
   draf: { nama: '', porsi: 1, bahan: [] },
@@ -557,6 +558,26 @@ async function simpan(jenis) {
   if (error) toast('Gagal menyimpan: ' + error.message);
 }
 
+function catatRiwayat(p) {
+  const baru = {
+    nama: p.nama || 'Produk tanpa nama',
+    gula: p.gula,
+    natrium: p.natrium,
+    tanggal: new Date().toLocaleDateString('id-ID')
+  };
+  const lama = (S.riwayat || []).filter(r => r.nama !== baru.nama || baru.nama === 'Produk tanpa nama');
+  S.riwayat = [baru].concat(lama).slice(0, 5);
+  simpan('riwayat');
+}
+
+function panelRiwayat() {
+  if (!S.riwayat || !S.riwayat.length) return '';
+  const isi = S.riwayat.map(r =>
+    `<p><b>${esc(r.nama)}</b><br>Gula ${angka(r.gula)} g, natrium ${angka(r.natrium)} mg<br><small>${esc(r.tanggal)}</small></p>`
+  ).join('');
+  return `<div class="panel"><h3>Riwayat</h3>${isi}</div>`;
+}
+
 // ===== 6. Masuk, daftar, keluar =====
 async function submitAuth() {
   const email = $('#email').value.trim();
@@ -600,6 +621,7 @@ async function keluar() {
   S.menu = {};
   S.pengaturan = { siap: false };
   S.kondisi = [];
+  S.riwayat = [];
   S.prefMenu = { orang: 1, tidakSuka: [] };
   render();
 }
@@ -775,6 +797,7 @@ async function cariProduk(k) {
 function pilihProduk(k, i) {
   S.banding[k] = Object.assign({}, S.banding.hasilCari[k][i]);
   S.banding.status[k] = 'Terisi dari database. Cek lagi angkanya ya.';
+  catatRiwayat(S.banding[k]);
   render();
 }
 
@@ -891,7 +914,7 @@ async function bacaFoto(k, daftarFile) {
     }
 
     isiProdukDariTeks(S.banding[k], teks);
-
+    if (punyaData(S.banding[k])) catatRiwayat(S.banding[k]);
     S.banding.status[k] = punyaData(S.banding[k])
       ? 'Foto terbaca. Kalau ada angka yang meleset, buka Perbaiki hasil bacaan.'
       : 'Foto belum terbaca jelas. Coba foto yang lebih terang dan tegak lurus, atau isi manual.';
@@ -1895,6 +1918,7 @@ function render() {
           <p>${BANTUAN[S.tab]}</p>
         </div>
         ${panelProfil()}
+        ${panelRiwayat()}
         ${panelTambahan()}
       </aside>
     </div>`;
