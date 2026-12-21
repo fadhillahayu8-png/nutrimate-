@@ -33,6 +33,33 @@ const DAFTAR_BAHAN = [
   { nama: 'Tomat',        kalori: 18,  protein: 0.9, karbo: 3.9, lemak: 0.2, gula: 2.6, tag: [] }
 ];
 
+// Perkiraan harga per kg (Rp). Ini cuma tebakan, ganti dengan harga di pasar tempatmu
+const HARGA_KG = {
+  'Nasi putih': 6000, 'Telur': 30000, 'Tempe': 16000, 'Tahu': 15000,
+  'Dada ayam': 40000, 'Ikan': 35000, 'Bayam': 15000, 'Wortel': 15000,
+  'Kacang tanah': 40000, 'Susu sapi': 20000, 'Pisang': 20000, 'Roti tawar': 30000,
+  'Minyak goreng': 20000, 'Gula pasir': 18000, 'Cabai rawit': 60000,
+  'Santan': 30000, 'Jeruk': 25000, 'Tomat': 15000
+};
+
+// Harga satu porsi resep
+function hargaResep(resep) {
+  let total = 0;
+  resep.bahan.forEach(function (b) {
+    total += (b.gram / 1000) * (HARGA_KG[DAFTAR_BAHAN[b.index].nama] || 0);
+  });
+  return total / resep.porsi;
+}
+
+// Kebutuhan kalori per hari, rumus Mifflin-St Jeor dikali faktor aktivitas. Cuma perkiraan
+function targetKalori() {
+  const t = S.tubuh;
+  if (!t || !t.umur || !t.berat || !t.tinggi) return 0;
+  const dasar = 10 * t.berat + 6.25 * t.tinggi - 5 * t.umur + (t.jk === 'l' ? 5 : -161);
+  const faktor = { ringan: 1.2, sedang: 1.375, aktif: 1.55 }[t.aktivitas] || 1.2;
+  return Math.round(dasar * faktor);
+}
+
 // Nama pantangan di chip dan tag yang dicek
 const PANTANGAN = {
   'Vegetarian': 'daging',
@@ -59,7 +86,7 @@ const KATA_KUNCI = {
 const TAB = {
   label:   { judul: 'Cek Label',     langkah: ['Nilai gizi', 'Bahan', 'Hasil'] },
   banding: { judul: 'Bandingkan',    langkah: ['Produk pertama', 'Produk kedua', 'Hasil'] },
-  resep:   { judul: 'Resep',         langkah: ['Nama resep', 'Bahan', 'Hasil gizi'] },
+  resep:   { judul: 'Resep',         langkah: ['Cari resep', 'Nama resep', 'Bahan', 'Hasil gizi'] },
   menu:    { judul: 'Menu Mingguan', langkah: ['Preferensi', 'Menu seminggu', 'Belanja'] },
   profil:  { judul: 'Profil',        langkah: ['Pilih pantangan', 'Simpan'] }
 };
@@ -86,7 +113,8 @@ const S = {
   menu: {},
   pengaturan: { siap: false },
   kondisi: [],
-  prefMenu: { orang: 1, tidakSuka: [] },
+  prefMenu: { orang: 1, tidakSuka: [], anggaran: 0, punya: [] },
+  tubuh: { umur: '', berat: '', tinggi: '', jk: 'p', aktivitas: 'ringan' },
 
   hari: 0,
   draf: { nama: '', porsi: 1, bahan: [] },
@@ -1119,6 +1147,95 @@ function resepLangkah3() {
     ${catatanMedis()}`;
 }
 
+// tujuan tombol "Pakai di menu": hari dan waktu makan yang dipilih
+const tujuanMenu = { hari: 0, waktu: 1 };
+
+function resepCari() {
+  const punya = S.prefMenu.punya || [];
+  const semua = semuaResep();
+
+  // bahan yang ada di kosan (sama dengan yang di Menu Mingguan)
+  let chip = '';
+  DAFTAR_BAHAN.forEach(function (b) {
+    if (b.nama === 'Minyak goreng' || b.nama === 'Gula pasir') return;
+    const aktif = punya.includes(b.nama) ? 'on' : '';
+    chip += `<button class="chip ${aktif}" onclick="ubahPunya('${b.nama}')">${b.nama}</button>`;
+  });
+
+  // resep yang bentrok pantangan atau kondisi tidak ditampilkan
+  const daftar = [];
+  let disembunyikan = 0;
+  semua.forEach(function (r) {
+    if (nilaiResep(r) < 0) { disembunyikan++; return; }
+    const kurang = namaBahanResep(r.bahan).filter(function (n) {
+      return !punya.includes(n) && n !== 'Minyak goreng';   // minyak dianggap selalu ada
+    });
+    daftar.push({ resep: r, kurang: kurang, gizi: hitungGizi(r.bahan, r.porsi), harga: hargaResep(r) });
+  });
+
+  // yang paling sedikit kurang bahan di atas, lalu yang paling murah
+  daftar.sort(function (a, b) {
+    const selisih = punya.length ? a.kurang.length - b.kurang.length : 0;
+    return selisih || (a.harga - b.harga);
+  });
+
+  let kartu = '';
+  daftar.forEach(function (d) {
+    const r = d.resep;
+    let status = '';
+    if (punya.length) {
+      status = d.kurang.length === 0
+        ? '<small>Semua bahan sudah ada, bisa langsung dibuat</small>'
+        : `<small>Kurang: ${d.kurang.join(', ')}</small>`;
+    }
+    kartu += `
+      <div class="menu-hari">
+        <h3>${esc(r.nama)}</h3>
+        ${status}
+        <p class="kalori">${Math.round(d.gizi.kalori)} kkal, protein ${Math.round(d.gizi.protein)} g, Rp${Math.round(d.harga).toLocaleString('id-ID')} per porsi</p>
+        <button class="ghost kecil" onclick="pakaiDiMenu(${semua.indexOf(r)})">Pakai di menu</button>
+      </div>`;
+  });
+
+  let opsiHari = '';
+  HARI.forEach(function (h, i) {
+    opsiHari += `<option value="${i}" ${i === tujuanMenu.hari ? 'selected' : ''}>${h}</option>`;
+  });
+  let opsiWaktu = '';
+  WAKTU_MAKAN.forEach(function (w, i) {
+    opsiWaktu += `<option value="${i}" ${i === tujuanMenu.waktu ? 'selected' : ''}>${w}</option>`;
+  });
+
+  const catatan = disembunyikan
+    ? `<div class="note y">${disembunyikan} resep disembunyikan karena tidak cocok dengan pantangan, kondisi, atau bahan yang tidak kamu suka.</div>`
+    : '';
+
+  return `
+    <h2>Mau masak apa?</h2>
+    <p class="mut">Centang bahan yang ada di kosan, resep yang paling pas muncul paling atas.</p>
+    <div class="chips">${chip}</div>
+
+    <label>Kalau kamu tekan "Pakai di menu", resepnya masuk ke</label>
+    <div class="grid">
+      <select onchange="tujuanMenu.hari = Number(this.value)">${opsiHari}</select>
+      <select onchange="tujuanMenu.waktu = Number(this.value)">${opsiWaktu}</select>
+    </div>
+    ${catatan}
+    <div class="menu-grid">${kartu || '<p class="mut">Belum ada resep yang cocok.</p>'}</div>
+    <button class="ghost full" onclick="lanjut()">Buat resep sendiri</button>`;
+}
+
+// memasukkan resep ke slot menu mingguan yang dipilih
+function pakaiDiMenu(i) {
+  const resep = semuaResep()[i];
+  const hari = tujuanMenu.hari;
+  const waktu = tujuanMenu.waktu;
+  if (!S.menu[hari]) S.menu[hari] = ['', '', ''];
+  S.menu[hari][waktu] = resep.nama;
+  simpan('menu');
+  toast(resep.nama + ' masuk ke menu ' + HARI[hari] + ', ' + WAKTU_MAKAN[waktu].toLowerCase());
+}
+
 function tambahBahan() {
   const gram = Number($('#gram-bahan').value);
   if (!gram) return toast('Isi beratnya dulu');
@@ -1238,6 +1355,10 @@ function nilaiResep(resep) {
 // Memilih satu resep untuk satu waktu makan (j: 0 sarapan, 1 siang, 2 malam)
 function pilihResep(j, pemakaian, kecuali) {
   const kandidat = [];
+  const bagian = [0.25, 0.4, 0.35][j];   // jatah kalori dan uang untuk sarapan, siang, malam
+  const target = targetKalori() * bagian;
+  const anggaran = (S.prefMenu.anggaran || 0) * bagian;
+  const punya = S.prefMenu.punya || [];
 
   semuaResep().forEach(function (r) {
     // resep bawaan hanya untuk waktu makannya, resep buatan sendiri boleh di mana saja
@@ -1247,9 +1368,13 @@ function pilihResep(j, pemakaian, kecuali) {
     const nilai = nilaiResep(r);
     if (nilai < 0) return;
 
+    const gizi = hitungGizi(r.bahan, r.porsi);
     kandidat.push({
       resep: r,
       nilai: nilai,
+      mahal: anggaran > 0 && hargaResep(r) > anggaran * 1.2,
+      selisih: target ? Math.round(Math.abs(gizi.kalori - target) / target * 4) : 0,
+      terpakai: namaBahanResep(r.bahan).filter(function (n) { return punya.includes(n); }).length,
       dipakai: pemakaian[r.nama] || 0,
       acak: Math.random()
     });
@@ -1257,11 +1382,16 @@ function pilihResep(j, pemakaian, kecuali) {
 
   if (!kandidat.length) return null;
 
-  // utamakan yang paling sedikit catatan, lalu yang paling jarang dipakai
-  kandidat.sort(function (a, b) {
-    return (a.nilai - b.nilai) || (a.dipakai - b.dipakai) || (a.acak - b.acak);
+  // buang yang kemahalan, kecuali semuanya mahal
+  const hemat = kandidat.filter(function (k) { return !k.mahal; });
+  const pilihan = hemat.length ? hemat : kandidat;
+
+  // urutan: paling sedikit catatan, paling dekat target kalori, paling banyak pakai bahan yang ada, paling jarang dipakai
+  pilihan.sort(function (a, b) {
+    return (a.nilai - b.nilai) || (a.selisih - b.selisih) || (b.terpakai - a.terpakai) ||
+           (a.dipakai - b.dipakai) || (a.acak - b.acak);
   });
-  return kandidat[0].resep;
+  return pilihan[0].resep;
 }
 
 function buatMenuSeminggu() {
@@ -1280,6 +1410,7 @@ function buatMenuSeminggu() {
   S.menu = menu;
   simpan('menu');
   simpan('prefMenu');
+  simpan('tubuh');
 }
 
 function susunUlang() {
@@ -1314,12 +1445,14 @@ function ubahTidakSuka(nama) {
 // Total bahan seminggu, dikali jumlah orang
 function hitungBelanja() {
   const total = {};
+  const punya = S.prefMenu.punya || [];
 
   Object.values(S.menu).forEach(function (menuHari) {
     menuHari.forEach(function (namaResep) {
       const resep = cariResep(namaResep);
       if (!resep) return;
       resep.bahan.forEach(function (b) {
+        if (punya.includes(DAFTAR_BAHAN[b.index].nama)) return;   // sudah punya, nggak usah dibeli
         const gram = (b.gram / resep.porsi) * S.prefMenu.orang;
         total[b.index] = (total[b.index] || 0) + gram;
       });
@@ -1327,7 +1460,8 @@ function hitungBelanja() {
   });
 
   return Object.keys(total).map(function (i) {
-    return { nama: DAFTAR_BAHAN[i].nama, gram: total[i] };
+    const nama = DAFTAR_BAHAN[i].nama;
+    return { nama: nama, gram: total[i], biaya: (total[i] / 1000) * (HARGA_KG[nama] || 0) };
   });
 }
 
@@ -1346,28 +1480,73 @@ function salinBelanja() {
   });
 }
 
+function ubahPunya(nama) {
+  if (!S.prefMenu.punya) S.prefMenu.punya = [];
+  const posisi = S.prefMenu.punya.indexOf(nama);
+  if (posisi < 0) S.prefMenu.punya.push(nama);
+  else S.prefMenu.punya.splice(posisi, 1);
+  render();
+}
+
 function menuLangkah1() {
-  let chip = '';
+  let chipTidakSuka = '';
+  let chipPunya = '';
   DAFTAR_BAHAN.forEach(function (b) {
     if (b.nama === 'Minyak goreng' || b.nama === 'Gula pasir') return;
-    const aktif = S.prefMenu.tidakSuka.includes(b.nama) ? 'on' : '';
-    chip += `<button class="chip ${aktif}" onclick="ubahTidakSuka('${b.nama}')">${b.nama}</button>`;
+    const tidakSuka = S.prefMenu.tidakSuka.includes(b.nama) ? 'on' : '';
+    const punya = (S.prefMenu.punya || []).includes(b.nama) ? 'on' : '';
+    chipTidakSuka += `<button class="chip ${tidakSuka}" onclick="ubahTidakSuka('${b.nama}')">${b.nama}</button>`;
+    chipPunya += `<button class="chip ${punya}" onclick="ubahPunya('${b.nama}')">${b.nama}</button>`;
   });
 
+  const t = S.tubuh;
+  const target = targetKalori();
+  const infoTarget = target
+    ? `<div class="note y">Kebutuhan energimu sekitar ${target} kkal per hari (perkiraan, bukan anjuran medis). Menu disusun mendekati angka ini.</div>`
+    : '';
   const catatan = adaMenu()
-    ? '<div class="note y">Menu minggu ini sudah ada. Tekan Lanjut untuk melihatnya, atau ubah pilihan di sini lalu tekan Susun ulang semua di langkah berikutnya.</div>'
+    ? '<div class="note y">Menu minggu ini sudah ada. Tekan Lanjut untuk melihatnya, atau ubah isian di sini lalu tekan Susun ulang semua di langkah berikutnya.</div>'
     : '';
 
   return `
     <h2>Menu seminggu untukmu</h2>
-    <p class="mut">NutriMate menyusunkan menu dari resep yang aman untuk pantangan dan kondisimu. Kamu cukup isi dua hal ini.</p>
+    <p class="mut">Isi sekali, NutriMate menyusun menu yang pas dengan kebutuhan dan uang makanmu.</p>
 
     <label>Untuk berapa orang?</label>
     <input type="number" min="1" max="10" value="${S.prefMenu.orang}" style="max-width:140px;"
            oninput="S.prefMenu.orang = Math.min(10, Math.max(1, Number(this.value) || 1))">
 
+    <label>Umur (tahun)</label>
+    <input type="number" min="10" max="100" value="${t.umur}" style="max-width:140px;"
+           oninput="S.tubuh.umur = Number(this.value) || ''">
+    <label>Berat badan (kg)</label>
+    <input type="number" min="20" max="250" value="${t.berat}" style="max-width:140px;"
+           oninput="S.tubuh.berat = Number(this.value) || ''">
+    <label>Tinggi badan (cm)</label>
+    <input type="number" min="100" max="230" value="${t.tinggi}" style="max-width:140px;"
+           oninput="S.tubuh.tinggi = Number(this.value) || ''">
+    <label>Jenis kelamin</label>
+    <select onchange="S.tubuh.jk = this.value">
+      <option value="p" ${t.jk === 'p' ? 'selected' : ''}>Perempuan</option>
+      <option value="l" ${t.jk === 'l' ? 'selected' : ''}>Laki-laki</option>
+    </select>
+    <label>Aktivitas sehari-hari</label>
+    <select onchange="S.tubuh.aktivitas = this.value">
+      <option value="ringan" ${t.aktivitas === 'ringan' ? 'selected' : ''}>Ringan (kuliah, banyak duduk)</option>
+      <option value="sedang" ${t.aktivitas === 'sedang' ? 'selected' : ''}>Sedang (sering jalan, olahraga 1-3x seminggu)</option>
+      <option value="aktif" ${t.aktivitas === 'aktif' ? 'selected' : ''}>Aktif (olahraga hampir tiap hari)</option>
+    </select>
+    ${infoTarget}
+
+    <label>Uang makan per hari untuk satu orang (Rp, kosongkan kalau bebas)</label>
+    <input type="number" min="0" step="1000" value="${S.prefMenu.anggaran || ''}" style="max-width:200px;"
+           oninput="S.prefMenu.anggaran = Number(this.value) || 0">
+
+    <label>Bahan yang sudah ada di kosan (dipakai duluan, tidak masuk daftar belanja)</label>
+    <div class="chips">${chipPunya}</div>
+
     <label>Bahan yang tidak kamu suka (opsional)</label>
-    <div class="chips">${chip}</div>
+    <div class="chips">${chipTidakSuka}</div>
     ${catatan}`;
 }
 
@@ -1379,11 +1558,13 @@ function menuLangkah2() {
   }
 
   let kartu = '';
+  const target = targetKalori();
   HARI.forEach(function (namaHari, hari) {
     const menuHari = S.menu[hari] || ['', '', ''];
     let baris = '';
     let kalori = 0;
     let gula = 0;
+    let biaya = 0;
 
     WAKTU_MAKAN.forEach(function (waktu, j) {
       const resep = cariResep(menuHari[j]);
@@ -1391,6 +1572,7 @@ function menuLangkah2() {
         const gizi = hitungGizi(resep.bahan, resep.porsi);
         kalori += gizi.kalori;
         gula += gizi.gula;
+        biaya += hargaResep(resep);
       }
       baris += `
         <div class="menu-baris">
@@ -1404,7 +1586,7 @@ function menuLangkah2() {
       <div class="menu-hari">
         <h3>${namaHari}</h3>
         ${baris}
-        <p class="kalori">${Math.round(kalori)} kkal, gula ${Math.round(gula)} g</p>
+        <p class="kalori">${Math.round(kalori)} kkal${target ? ' (target ' + target + ')' : ''}, gula ${Math.round(gula)} g, Rp${Math.round(biaya).toLocaleString('id-ID')} per orang</p>
       </div>`;
   });
 
@@ -1421,18 +1603,21 @@ function menuLangkah3() {
   if (!daftar.length) {
     return `
       <h2>Daftar belanja</h2>
-      <p class="mut">Belum ada menu, jadi belum ada yang perlu dibeli.</p>`;
+      <p class="mut">Belum ada yang perlu dibeli. Belum ada menu, atau semua bahannya sudah kamu punya.</p>`;
   }
 
   let isi = '';
+  let totalBiaya = 0;
   daftar.forEach(function (b) {
-    isi += `<div class="row">${b.nama}<b>${tulisBerat(b.gram)}</b></div>`;
+    totalBiaya += b.biaya;
+    isi += `<div class="row">${b.nama}<b>${tulisBerat(b.gram)} (Rp${Math.round(b.biaya).toLocaleString('id-ID')})</b></div>`;
   });
 
   return `
     <h2>Daftar belanja seminggu</h2>
-    <p class="mut">Untuk ${S.prefMenu.orang} orang, dihitung dari semua menu di langkah sebelumnya.</p>
+    <p class="mut">Untuk ${S.prefMenu.orang} orang. Harganya perkiraan, sesuaikan dengan harga di pasar tempatmu.</p>
     ${isi}
+    <div class="row">Perkiraan total<b>Rp${Math.round(totalBiaya).toLocaleString('id-ID')}</b></div>
     <button class="ghost kecil" onclick="salinBelanja()">Salin daftar</button>`;
 }
 
@@ -1524,7 +1709,7 @@ function simpanProfil() {
 const TAMPILAN = {
   label:   [labelLangkah1, labelLangkah2, labelLangkah3],
   banding: [bandingLangkah1, bandingLangkah2, bandingLangkah3],
-  resep:   [resepLangkah1, resepLangkah2, resepLangkah3],
+  resep:   [resepCari, resepLangkah1, resepLangkah2, resepLangkah3],
   menu:    [menuLangkah1, menuLangkah2, menuLangkah3],
   profil:  [profilLangkah1, profilLangkah2]
 };
