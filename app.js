@@ -939,7 +939,6 @@ function ringkasProduk(k) {
 } else if (S.profil.length) {
   cek = '<div class="note g">Tidak ditemukan bahan pantangan di teks yang terbaca. Tetap cek kemasan.</div>';
 }
-  }
 
   return `
     <div class="stats" style="margin-top:16px;">
@@ -951,6 +950,7 @@ function ringkasProduk(k) {
     ${cek}
     ${infoGulaLain(p.bahan)}
     ${kotakKondisi(cekKondisi({ teks: p.bahan, nilai: p }))}`;
+}
 
 // Form yang sama dipakai untuk produk pertama (a) dan kedua (b)
 function formProduk(k) {
