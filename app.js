@@ -1951,12 +1951,12 @@ function lanjut() {
   if (S.tab === 'label' && langkah === 0 && !l.gula && !l.natrium && !l.serat && !l.jenuh) {
     return toast('Isi minimal satu nilai gizi dulu ya');
   }
-  if (S.tab === 'resep' && langkah === 0 && !S.draf.nama.trim()) {
-    return toast('Isi nama resep dulu ya');
-  }
-  if (S.tab === 'resep' && langkah === 1 && !S.draf.bahan.length) {
-    return toast('Tambah minimal satu bahan');
-  }
+if (S.tab === 'resep' && langkah === 1 && !S.draf.nama.trim()) {
+  return toast('Isi nama resep dulu ya');
+}
+if (S.tab === 'resep' && langkah === 2 && !S.draf.bahan.length) {
+  return toast('Tambah minimal satu bahan');
+}
   if (S.tab === 'banding' && langkah < 2) {
     const k = (langkah === 0) ? 'a' : 'b';
     if (!punyaData(S.banding[k])) return toast('Foto labelnya atau cari produknya dulu ya');
