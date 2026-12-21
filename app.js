@@ -711,8 +711,19 @@ async function cariProduk(k) {
     + '&search_terms=' + encodeURIComponent(kata);
 
   try {
+  let data;
+for (let coba = 1; coba <= 3; coba++) {
+  try {
     const respon = await fetch(alamat);
-    const data = await respon.json();
+    if (!respon.ok) throw new Error('HTTP ' + respon.status);
+    data = await respon.json();
+    break;
+  } catch (err) {
+    console.error('Percobaan ' + coba + ' gagal:', err);
+    if (coba === 3) throw err;
+    await new Promise(r => setTimeout(r, coba * 1500));
+  }
+}
 
     S.banding.hasilCari[k] = (data.products || [])
       .filter(function (p) { return p.product_name; })
@@ -739,7 +750,7 @@ async function cariProduk(k) {
       ? 'Pilih yang paling cocok:'
       : 'Produk tidak ditemukan. Coba kata kunci lain, foto label, atau isi manual.';
   } catch (e) {
-    S.banding.status[k] = 'Gagal terhubung ke database produk. Cek internetmu.';
+  S.banding.status[k] = 'Database produk sedang tidak bisa diakses. Coba lagi sebentar, atau foto label / isi manual.';
   }
   render();
 }
