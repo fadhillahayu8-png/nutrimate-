@@ -951,7 +951,6 @@ function ringkasProduk(k) {
     ${cek}
     ${infoGulaLain(p.bahan)}
     ${kotakKondisi(cekKondisi({ teks: p.bahan, nilai: p }))}`;
-}
 
 // Form yang sama dipakai untuk produk pertama (a) dan kedua (b)
 function formProduk(k) {
