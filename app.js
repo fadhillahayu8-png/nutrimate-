@@ -911,8 +911,11 @@ function ringkasProduk(k) {
   let cek = '';
   if (bentrok.length) {
     cek = `<div class="note r">Tidak cocok dengan pantanganmu: ${bentrok.join(', ')}</div>`;
-  } else if (S.profil.length) {
-    cek = '<div class="note g">Aman dari pantangan yang kamu pilih.</div>';
+  } else if (S.profil.length && !(p.bahan || '').trim()) {
+  cek = '<div class="note y">Komposisi tidak terbaca, jadi pantangan belum bisa dicek. Lihat kemasannya langsung.</div>';
+} else if (S.profil.length) {
+  cek = '<div class="note g">Tidak ditemukan bahan pantangan di teks yang terbaca. Tetap cek kemasan.</div>';
+}
   }
 
   return `
