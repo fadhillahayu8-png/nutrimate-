@@ -1267,7 +1267,7 @@ function resepCari() {
 
   return `
     <h2>Mau masak apa?</h2>
-    <p class="mut">Centang bahan yang ada di kosan, resep yang paling pas muncul paling atas.</p>
+    <p class="mut">Centang bahan yang ada di rumah, resep yang paling pas muncul paling atas.</p>
     <div class="chips">${chip}</div>
 
     <label>Kalau kamu tekan "Pakai di menu", resepnya masuk ke</label>
@@ -1597,7 +1597,7 @@ function menuLangkah1() {
     <input type="number" min="0" step="1000" value="${S.prefMenu.anggaran || ''}" style="max-width:200px;"
            oninput="S.prefMenu.anggaran = Number(this.value) || 0">
 
-    <label>Bahan yang sudah ada di kosan (dipakai duluan, tidak masuk daftar belanja)</label>
+    <label>Bahan yang sudah ada di rumah (dipakai duluan, tidak masuk daftar belanja)</label>
     <div class="chips">${chipPunya}</div>
 
     <label>Bahan yang tidak kamu suka (opsional)</label>
