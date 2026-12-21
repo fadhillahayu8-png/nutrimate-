@@ -703,6 +703,18 @@ async function cariProduk(k) {
   const kata = S.banding.kata[k].trim();
   if (!kata) return toast('Ketik nama produknya dulu');
 
+  const kunci = 'cari:' + kata.toLowerCase();
+
+  // 1. pakai simpanan kalau kata ini sudah pernah berhasil dicari
+  try {
+    const simpanan = JSON.parse(localStorage.getItem(kunci));
+    if (simpanan && simpanan.length) {
+      S.banding.hasilCari[k] = simpanan;
+      S.banding.status[k] = 'Pilih yang paling cocok:';
+      return render();
+    }
+  } catch (e) {}
+
   setStatus(k, 'Mencari...');
 
   const alamat = 'https://world.openfoodfacts.org/cgi/search.pl'
@@ -711,26 +723,24 @@ async function cariProduk(k) {
     + '&search_terms=' + encodeURIComponent(kata);
 
   try {
-  let data;
-for (let coba = 1; coba <= 3; coba++) {
-  try {
-    const respon = await fetch(alamat);
-    if (!respon.ok) throw new Error('HTTP ' + respon.status);
-    data = await respon.json();
-    break;
-  } catch (err) {
-    console.error('Percobaan ' + coba + ' gagal:', err);
-    if (coba === 3) throw err;
-    await new Promise(r => setTimeout(r, coba * 1500));
-  }
-}
+    // 2. coba maksimal 3 kali
+    let data;
+    for (let coba = 1; coba <= 3; coba++) {
+      try {
+        const respon = await fetch(alamat);
+        if (!respon.ok) throw new Error('HTTP ' + respon.status);
+        data = await respon.json();
+        break;
+      } catch (err) {
+        if (coba === 3) throw err;
+        await new Promise(r => setTimeout(r, coba * 1500));
+      }
+    }
 
     S.banding.hasilCari[k] = (data.products || [])
-      .filter(function (p) { return p.product_name; })
-      .map(function (p) {
+      .filter(p => p.product_name)
+      .map(p => {
         const m = p.nutriments || {};
-
-        // natrium dalam mg; kalau hanya ada garam, dikonversi dulu
         let natrium = null;
         if (m.sodium_100g != null) natrium = m.sodium_100g * 1000;
         else if (m.salt_100g != null) natrium = (m.salt_100g / 2.5) * 1000;
@@ -746,11 +756,18 @@ for (let coba = 1; coba <= 3; coba++) {
         };
       });
 
+    // 3. simpan hasil yang berhasil
+    if (S.banding.hasilCari[k].length) {
+      try {
+        localStorage.setItem(kunci, JSON.stringify(S.banding.hasilCari[k]));
+      } catch (e) {}
+    }
+
     S.banding.status[k] = S.banding.hasilCari[k].length
       ? 'Pilih yang paling cocok:'
       : 'Produk tidak ditemukan. Coba kata kunci lain, foto label, atau isi manual.';
   } catch (e) {
-  S.banding.status[k] = 'Database produk sedang tidak bisa diakses. Coba lagi sebentar, atau foto label / isi manual.';
+    S.banding.status[k] = 'Database produk sedang sibuk. Coba lagi sebentar, atau foto label / isi manual.';
   }
   render();
 }
@@ -1165,7 +1182,7 @@ function resepCari() {
   const punya = S.prefMenu.punya || [];
   const semua = semuaResep();
 
-  // bahan yang ada di kosan (sama dengan yang di Menu Mingguan)
+  // bahan yang ada di rumah (sama dengan yang di Menu Mingguan)
   let chip = '';
   DAFTAR_BAHAN.forEach(function (b) {
     if (b.nama === 'Minyak goreng' || b.nama === 'Gula pasir') return;
