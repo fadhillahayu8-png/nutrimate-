@@ -678,8 +678,10 @@ function labelLangkah3() {
   let catatan;
   if (bentrok.length) {
     catatan = `<div class="note r">Tidak cocok dengan pantanganmu: ${bentrok.join(', ')}</div>`;
+  } else if (S.profil.length && !l.bahan.trim()) {
+  catatan = `<div class="note y">Komposisi belum diisi, jadi pantangan belum bisa dicek.</div>`;
   } else if (S.profil.length) {
-    catatan = `<div class="note g">Aman dari pantangan yang kamu pilih.</div>`;
+  catatan = `<div class="note g">Tidak ditemukan bahan pantangan di teks yang diisi. Tetap cek kemasan.</div>`;
   } else {
     catatan = `<div class="note y">Kamu belum mengisi profil pantangan, jadi bahan belum dicek.</div>`;
   }
