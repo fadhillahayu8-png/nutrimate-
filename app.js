@@ -997,7 +997,9 @@ function harianLangkah2() {
     const label = (i === 0)
       ? 'Hari ini'
       : tanggal.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
-    const persen = Math.min(100, Math.round((total.kalori / acuan) * 100));
+    const persenAsli = Math.round((total.kalori / acuan) * 100);
+    const persen = Math.min(100, persenAsli);
+    const kelasBatang = persenAsli > 100 ? 'bad' : (persenAsli > 80 ? 'mid' : 'good');
     const kelasGula = (total.gula > target.gula) ? 'bad' : '';
     const kelasNatrium = (total.natrium > target.natrium) ? 'bad' : '';
 
@@ -1007,7 +1009,7 @@ function harianLangkah2() {
           <span>${label}</span>
           <b>${jumlah ? Math.round(total.kalori) + ' kkal' : 'belum dicatat'}</b>
         </div>
-        <div class="batang"><div class="isi-good" style="width:${persen}%"></div></div>
+        <div class="batang"><div class="isi-${kelasBatang}" style="width:${persen}%"></div></div>
         ${jumlah ? `<small class="mut">Gula <b class="${kelasGula}">${Math.round(total.gula)} g</b>, natrium <b class="${kelasNatrium}">${Math.round(total.natrium)} mg</b></small>` : ''}
       </div>`;
   }
