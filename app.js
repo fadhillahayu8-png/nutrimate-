@@ -705,8 +705,26 @@ function simpanEntri(m, waktu, porsi) {
 }
 
 // Pilihan makanan: resep bawaan, resep buatan sendiri, dan makanan umum
+function produkKePilihan(p) {
+  return {
+    nama: p.nama,
+    takaran: '1 sajian (' + p.sajian + ' g)',
+    kalori: p.kalori,
+    protein: 0,
+    karbo: 0,
+    lemak: 0,
+    gula: p.gula,
+    natrium: p.natrium,
+    jenuh: p.jenuh,
+    tag: tagDariTeks(p.bahan, p.gula / p.sajian * 100, 10),
+    bahan: p.bahan.split(',').map(function (b) { return b.trim(); })
+  };
+}
+
 function semuaPilihan() {
-  return semuaResep().map(resepKePilihan).concat(MAKANAN_UMUM);
+  return semuaResep().map(resepKePilihan)
+    .concat(MAKANAN_UMUM)
+    .concat(PRODUK_LOKAL.map(produkKePilihan));
 }
 
 function cekPilihan(m) {
