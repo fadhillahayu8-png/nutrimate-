@@ -1872,58 +1872,89 @@ function simpanProfil() {
 }
 
 // ===== 15. Halaman sebelum login =====
+function gulirKe(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 function tampilkanBeranda() {
   $('#app').innerHTML = `
     <div class="beranda">
       <header class="beranda-atas">
         <span class="logo"><img src="logo.svg" alt="" width="30" height="30">NutriMate</span>
+          <nav class="menu-atas">
+          <a href="#" onclick="gulirKe('f-harian'); return false;">Hari ini</a>
+          <a href="#" onclick="gulirKe('f-produk'); return false;">Cek produk</a>
+          <a href="#" onclick="gulirKe('f-menu'); return false;">Resep</a>
+          <a href="#" onclick="gulirKe('f-menu'); return false;">Menu mingguan</a>
+          <a href="#" onclick="gulirKe('f-profil'); return false;">Profil</a>
+        </nav>
         <div class="aksi">
           <button class="ghost" onclick="keAuth('masuk')">Masuk</button>
           <button class="btn" onclick="keAuth('daftar')">Daftar gratis</button>
         </div>
       </header>
 
-      <section class="hero">
-        <h1>Makan lebih tenang, <span>sesuai kondisimu</span></h1>
-        <p>NutriMate membantu kamu memeriksa apakah makanan dan produk kemasan cocok dengan alergi, pola makan, dan kondisi kesehatanmu, lalu mencatat makan harianmu dengan cepat.</p>
-        <div class="aksi">
-          <button class="btn" onclick="keAuth('daftar')">Mulai sekarang</button>
-          <button class="ghost" onclick="keAuth('masuk')">Sudah punya akun</button>
+            <section class="hero-split">
+        <div class="hero-kiri">
+          <span class="hero-kicker">Cek makanan dengan lebih tenang</span>
+          <h1>Makan lebih tenang, <span>sesuai kondisimu</span></h1>
+          <p>NutriMate membantu kamu memeriksa apakah makanan dan produk kemasan cocok dengan alergi, pola makan, dan kondisi kesehatanmu, lalu mencatat makan harianmu dengan cepat.</p>
+          <div class="aksi">
+            <button class="btn" onclick="keAuth('daftar')">Mulai sekarang</button>
+            <button class="ghost" onclick="keAuth('masuk')">Sudah punya akun</button>
+          </div>
+        </div>
+        <div class="hero-kanan">
+          <div class="mockup-card">
+            <div class="mockup-top">
+              <span class="mockup-label">Contoh tampilan</span>
+              <span class="mockup-pill aman">Cocok</span>
+            </div>
+            <div class="mockup-judul">Hasil cek produk</div>
+            <div class="mockup-skor">
+              <strong>78</strong>
+              <div><span>Lumayan sehat</span><br><small>Skor per 100 g</small></div>
+            </div>
+            <div class="mockup-baris"><span>Gula</span><b>4 g</b></div>
+            <div class="mockup-baris"><span>Natrium</span><b>210 mg</b></div>
+            <div class="mockup-baris"><span>Serat</span><b>3 g</b></div>
+            <div class="mockup-note">Tidak ditemukan bahan pantanganmu di komposisi yang terbaca.</div>
+          </div>
         </div>
       </section>
 
-      <section class="bagian">
+      <section class="bagian" id="fitur">
         <h2>Apa yang bisa kamu lakukan</h2>
         <div class="kartu-grid">
-          <div class="kartu-info">
+          <div class="kartu-info" id="f-produk">
             <h3>Cek produk kemasan</h3>
             <p>Foto tabel gizi dan komposisi. NutriMate membaca angkanya, mengecek bahan dengan profilmu, dan bisa membandingkan dua produk di rak toko.</p>
           </div>
-          <div class="kartu-info">
+          <div class="kartu-info" id="f-harian">
             <h3>Catatan makan harian</h3>
             <p>Catat makan dengan dua sampai tiga ketukan, lihat gula dan natrium dibandingkan patokan harian, dan dapat saran untuk makan berikutnya.</p>
           </div>
-          <div class="kartu-info">
+          <div class="kartu-info" id="f-menu">
             <h3>Menu mingguan otomatis</h3>
-            <p>Menu disusun dari resep yang aman untukmu, lengkap dengan daftar belanja yang bisa dicentang.</p>
+            <p>Menu disusun dari resep yang aman untukmu, lengkap dengan daftar belanja yang bisa dicentang. Kamu juga bisa memasukkan resepmu sendiri untuk melihat perkiraan gizinya.</p>
           </div>
-          <div class="kartu-info">
+          <div class="kartu-info" id="f-profil">
             <h3>Profil yang personal</h3>
             <p>Pilih alergi, pola makan, dan kondisi seperti diabetes atau maag. Semua fitur menyesuaikan.</p>
           </div>
         </div>
       </section>
 
-      <section class="bagian">
+      <section class="bagian" id="cara">
         <h2>Cara kerjanya</h2>
-        <div class="kartu-grid">
-          <div class="kartu-info"><h3>Isi profilmu</h3><p>Pilih pantangan dan kondisimu. Cukup sekali.</p></div>
-          <div class="kartu-info"><h3>Foto atau catat</h3><p>Foto label produk atau catat makananmu hari ini.</p></div>
-          <div class="kartu-info"><h3>Lihat hasilnya</h3><p>Dapat penilaian cocok, tidak cocok, atau belum bisa dipastikan, plus alasannya.</p></div>
+        <div class="kartu-grid langkah-grid">
+          <div class="kartu-info"><span class="kartu-num">Langkah 1</span><h3>Isi profilmu</h3><p>Pilih pantangan dan kondisimu. Cukup sekali.</p></div>
+          <div class="kartu-info"><span class="kartu-num">Langkah 2</span><h3>Foto atau catat</h3><p>Foto label produk atau catat makananmu hari ini.</p></div>
+          <div class="kartu-info"><span class="kartu-num">Langkah 3</span><h3>Lihat hasilnya</h3><p>Dapat penilaian cocok, tidak cocok, atau belum bisa dipastikan, plus alasannya.</p></div>
         </div>
       </section>
 
-      <section class="catatan-bawah">
+      <section class="catatan-bawah" id="catatan">
         <b>Yang perlu kamu tahu</b><br>
         Hasil NutriMate adalah perkiraan dan bukan pengganti saran dokter atau ahli gizi. Foto label dibaca langsung di browsermu, dan hasil bacaan selalu bisa kamu koreksi. Data profil dan catatanmu tersimpan di akunmu dan hanya bisa dibuka oleh akunmu.
       </section>

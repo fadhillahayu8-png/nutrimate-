@@ -1157,3 +1157,72 @@ input[type="checkbox"] {
   padding: 0;
   accent-color: var(--ungu);
 }
+
+
+/* Menu di bar atas beranda, bentuknya sama seperti tombol Masuk */
+.menu-atas {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-atas a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--teks);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.menu-atas a:hover {
+  background: var(--lavender);
+  color: var(--ungu);
+}
+
+.menu-atas a:hover {
+  background: #d9ccff;
+  transform: translateY(-2px);
+}
+
+.beranda-atas {
+  position: sticky;
+  top: 12px;
+  z-index: 10;
+}
+
+.kartu-info {
+  scroll-margin-top: 110px;
+}
+
+/* Lima menu tidak muat di layar kecil, jadi disembunyikan */
+@media (max-width: 1000px) {
+  .menu-atas {
+    display: none;
+  }
+}
+
+.beranda-atas {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 8px 24px rgba(107, 78, 230, 0.10);
+}
+
+.kartu-grid.langkah-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 860px) {
+  .kartu-grid.langkah-grid {
+    grid-template-columns: 1fr;
+  }
+}
